@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Север-Окатыш // Горизонт -280</title>
+  <meta name="description" content="3D-игра от первого лица в эстетике PS1 на Three.js: Акт I — карьер, спиральная дорога, зумпф, техника и смена." />
+  <meta property="og:title" content="Север-Окатыш // Горизонт -280" />
+  <meta property="og:description" content="3D-игра от первого лица в эстетике PS1 на Three.js: Акт I — карьер, спиральная дорога, зумпф, техника и смена." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Oswald:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <!-- Игровой экран -->
+  <div id="viewport-wrap">
+    <canvas id="game-canvas"></canvas>
+  </div>
+
+  <!-- Скрытая виньетка усталости -->
+  <div id="fatigue-vignette"></div>
+
+  <!-- Прицел и маркер взаимодействия -->
+  <div id="crosshair-wrap">
+    <div id="crosshair-dot"></div>
+    <div id="interact-prompt"></div>
+    <div id="hold-progress-wrap" aria-hidden="true">
+      <div id="hold-progress-label"></div>
+      <div id="hold-progress-track"><div id="hold-progress-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- Подсказка удерживаемого предмета -->
+  <div id="held-hint"></div>
+
+  <!-- Поясной инвентарь (6 слотов, правый низ, без рамок) -->
+  <div id="inventory-hud"></div>
+
+  <!-- Шпаргалка управления (левый верх) -->
+  <div id="controls-hud">
+    <div id="hud-act-title" class="hud-title">СЕВЕР-ОКАТЫШ · ГОРИЗОНТ -280</div>
+    <div><span class="key-tag">WASD</span> Шаг</div>
+    <div><span class="key-tag">SHIFT</span> Бег</div>
+    <div><span class="key-tag">SPACE</span> Прыжок · Подтянуться</div>
+    <div><span class="key-tag">C / CTRL</span> Присесть</div>
+    <div><span class="key-tag">E</span> Взять · Говорить</div>
+    <div><span class="key-tag">F</span> Фонарик</div>
+    <div><span class="key-tag">1–6</span> Пояс · Колесо</div>
+    <div><span class="key-tag">R</span> В карман</div>
+    <div><span class="key-tag">ЛКМ</span> Бросить · Фонарь</div>
+    <div><span class="key-tag">TAB</span> Калибровка</div>
+    <div><span class="key-tag">J</span> Задача</div>
+    <div><span class="key-tag">H</span> Скрыть</div>
+    <div id="camera-mode-status">ОБЗОР: КЛИК ИЛИ ПКМ + МЫШЬ</div>
+  </div>
+
+  <!-- Статус захвата курсора -->
+  <div id="pointer-banner">
+    КЛИК ПО ЭКРАНУ — ОБЗОР &nbsp;·&nbsp; ЗАПАСНОЙ: ПКМ ИЛИ СТРЕЛКИ
+  </div>
+
+  <!-- Строка текущей задачи смены (без рамок) -->
+  <div id="objective-line"></div>
+
+  <!-- Правый верх: чистая текстовая кнопка -->
+  <div id="top-right-bar">
+    <button id="btn-open-settings" class="text-btn">НАСТРОЙКИ</button>
+  </div>
+
+  <!-- Плавный невидимый градиент под субтитрами -->
+  <div id="subtitle-gradient"></div>
+
+  <!-- Короткие мысли героя (курсив без имени) -->
+  <div id="thought-toast"></div>
+
+  <!-- Блок субтитров диалогов и осмотра -->
+  <div id="dialogue-box">
+    <div id="dialogue-speaker"></div>
+    <div id="dialogue-text"></div>
+    <div id="dialogue-choices"></div>
+    <div id="dialogue-footer"></div>
+  </div>
+
+  <!-- Меню паузы и калибровки (холодная дымка, без рамок) -->
+  <div id="settings-overlay">
+    <div id="settings-panel">
+      <div class="panel-header">
+        <div>
+          <h2>КАЛИБРОВКА</h2>
+          <div class="panel-subtitle">Параметры применяются на лету и сохраняются</div>
+        </div>
+        <button id="btn-close-settings" class="text-btn">ЗАКРЫТЬ</button>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-group-title">ОБЗОР И КАМЕРА</div>
+        <div class="setting-row">
+          <label for="opt-sens">Чувствительность мыши</label>
+          <input id="opt-sens" type="range" min="0.2" max="3.0" step="0.05" />
+          <span id="val-sens" class="setting-val"></span>
+        </div>
+        <div class="setting-row">
+          <label for="opt-fov">Угол обзора</label>
+          <input id="opt-fov" type="range" min="60" max="100" step="1" />
+          <span id="val-fov" class="setting-val"></span>
+        </div>
+        <div class="toggle-row">
+          <span class="toggle-label">Инверсия оси Y</span>
+          <button id="btn-invertY" class="text-toggle"></button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-group-title">ТЕЛО И ХОДЬБА</div>
+        <div class="setting-row">
+          <label for="opt-eyeHeight">Уровень глаз</label>
+          <input id="opt-eyeHeight" type="range" min="1.45" max="1.95" step="0.01" />
+          <span id="val-eyeHeight" class="setting-val"></span>
+        </div>
+        <div class="setting-row">
+          <label for="opt-walkSpeed">Скорость шага</label>
+          <input id="opt-walkSpeed" type="range" min="2.0" max="6.0" step="0.1" />
+          <span id="val-walkSpeed" class="setting-val"></span>
+        </div>
+        <div class="setting-row">
+          <label for="opt-sprintSpeed">Скорость бега</label>
+          <input id="opt-sprintSpeed" type="range" min="4.0" max="9.0" step="0.1" />
+          <span id="val-sprintSpeed" class="setting-val"></span>
+        </div>
+        <div class="setting-row">
+          <label for="opt-jumpHeight">Высота прыжка</label>
+          <input id="opt-jumpHeight" type="range" min="0.5" max="1.3" step="0.05" />
+          <span id="val-jumpHeight" class="setting-val"></span>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-group-title">КАРТИНКА PS1</div>
+        <div class="toggle-row">
+          <span class="toggle-label">Разрешение рендера</span>
+          <div class="text-toggle-group" id="res-toggle-group">
+            <button class="text-toggle" data-res="270p">270P</button>
+            <button class="text-toggle" data-res="360p">360P</button>
+            <button class="text-toggle" data-res="native">НАТИВ</button>
+          </div>
+        </div>
+        <div class="toggle-row">
+          <span class="toggle-label">Дизеринг Bayer 4x4</span>
+          <button id="btn-dithering" class="text-toggle"></button>
+        </div>
+        <div class="toggle-row">
+          <span class="toggle-label">Дрожание вершин (мягкое)</span>
+          <button id="btn-vertexSnap" class="text-toggle"></button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-group-title">ЗВУК</div>
+        <div class="setting-row">
+          <label for="opt-volume">Громкость звука</label>
+          <input id="opt-volume" type="range" min="0" max="1" step="0.05" />
+          <span id="val-volume" class="setting-val"></span>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-group-title">ПЕРЕХОД ПО АКТАМ</div>
+        <div class="toggle-row">
+          <span class="toggle-label">Текущая локация</span>
+          <div class="text-toggle-group" id="act-switch-group">
+            <button id="btn-act-1" class="text-toggle on" data-act="1">АКТ I: КАРЬЕР</button>
+            <button id="btn-act-2" class="text-toggle" data-act="2">АКТ II: ДРОБИЛКА</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-actions">
+        <button id="btn-resume" class="action-link primary">— ПРОДОЛЖИТЬ</button>
+        <button id="btn-copy-config" class="action-link">СКОПИРОВАТЬ КАЛИБРОВКУ</button>
+        <button id="btn-reset-config" class="action-link">СБРОС</button>
+      </div>
+      <div id="copy-status"></div>
+    </div>
+  </div>
+
+  <!-- Короткое затемнение при переходе поезда в тоннель и смене актов -->
+  <div id="transition-fade" aria-hidden="true"></div>
+
+  <!-- Финал акта (безрамочный экран завершения) -->
+  <div id="act-end-overlay" aria-hidden="true">
+    <div id="act-end-inner">
+      <div id="act-end-kicker">СЕВЕР-ОКАТЫШ · СМЕНА СДАНА</div>
+      <h1 id="act-end-title">АКТ I ОКОНЧЕН — ГОРИЗОНТ 0 / ПОВЕРХНОСТЬ</h1>
+      <div id="act-end-sub">Наверху думпкары идут по кругу, не сбавляя хода. Впереди — дробильная фабрика и серый дым цеха №1.</div>
+      <div class="act-end-actions">
+        <button id="btn-next-act" class="action-link primary">— ПЕРЕЙТИ К АКТУ II (ЦЕХ ДРОБЛЕНИЯ)</button>
+        <button id="btn-continue-quarry" class="action-link">ОСТАТЬСЯ НА ЛОКАЦИИ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Основной ES-модуль игры -->
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

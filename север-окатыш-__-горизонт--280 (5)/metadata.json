@@ -1,0 +1,8 @@
+{
+  "name": "Север-Окатыш // Горизонт -280",
+  "description": "3D-игра от первого лица в эстетике PS1 на Three.js: Акт I — карьер, спиральная дорога, зумпф, техника и смена.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
